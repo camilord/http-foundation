@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
  */
 class FileBinaryMimeTypeGuesser implements MimeTypeGuesserInterface
 {
-    private $cmd;
+    private $cmd = 'file -b --mime-type -- %s';
 
     /**
      * The $cmd pattern must contain a "%s" string that will be replaced
@@ -31,7 +31,7 @@ class FileBinaryMimeTypeGuesser implements MimeTypeGuesserInterface
      *
      * @param string $cmd The command to run to get the mime type of a file
      */
-    public function __construct($cmd = 'file -b --mime -- %s 2>/dev/null')
+    public function __construct($cmd = 'file -b --mime-type -- %s 2>/dev/null')
     {
         $this->cmd = $cmd;
     }
@@ -65,35 +65,44 @@ class FileBinaryMimeTypeGuesser implements MimeTypeGuesserInterface
      */
     public function guess($path)
     {
-        if (!is_file($path)) {
-            throw new FileNotFoundException($path);
+        if (!is_file($path) || !is_readable($path)) {
+            return null;
         }
 
-        if (!is_readable($path)) {
-            throw new AccessDeniedException($path);
-        }
+        $process = sprintf($this->cmd, escapeshellarg($path));
+        $type = trim(shell_exec($process));
 
-        if (!self::isSupported()) {
-            return;
-        }
+        return $type ?: null;
+        
+        // if (!is_file($path)) {
+        //     throw new FileNotFoundException($path);
+        // }
 
-        ob_start();
+        // if (!is_readable($path)) {
+        //     throw new AccessDeniedException($path);
+        // }
+
+        // if (!self::isSupported()) {
+        //     return;
+        // }
+
+        // ob_start();
 
         // need to use --mime instead of -i. see #6641
-        passthru(sprintf($this->cmd, escapeshellarg((0 === strpos($path, '-') ? './' : '').$path)), $return);
-        if ($return > 0) {
-            ob_end_clean();
+        // passthru(sprintf($this->cmd, escapeshellarg((0 === strpos($path, '-') ? './' : '').$path)), $return);
+        // if ($return > 0) {
+        //     ob_end_clean();
 
-            return;
-        }
+        //     return;
+        // }
 
-        $type = trim(ob_get_clean());
+        // $type = trim(ob_get_clean());
 
-        if (!preg_match('#^([a-z0-9\-]+/[a-z0-9\-\.]+)#i', $type, $match)) {
-            // it's not a type, but an error message
-            return;
-        }
+        // if (!preg_match('#^([a-z0-9\-]+/[a-z0-9\-\.]+)#i', $type, $match)) {
+        //     // it's not a type, but an error message
+        //     return;
+        // }
 
-        return $match[1];
+        // return $match[1];
     }
 }
