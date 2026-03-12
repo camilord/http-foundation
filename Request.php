@@ -1301,7 +1301,7 @@ class Request
 
         if (!preg_match('/^[A-Z]++$/D', $method)) {
             //throw new SuspiciousOperationException(sprintf('Invalid method override "%s".', $method));
-            throw new Exception(sprintf('Invalid method override "%s".', $method));
+            throw new \UnexpectedValueException(sprintf('Invalid method override "%s".', $method));
         }
 
         return $this->method = $method;
